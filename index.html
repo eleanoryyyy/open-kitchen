@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>开放式厨房</title>
+  <link rel="stylesheet" href="css/kitchen.css">
+</head>
+<body>
+  <div class="page">
+    <header class="top">
+      <div class="top-main">
+        <h1>开放式厨房</h1>
+        <p class="narration" id="narration" aria-live="polite">午后的厨房，还什么都没开始。</p>
+      </div>
+      <aside class="hands" id="hands" hidden>
+        <p class="hands-label">手上</p>
+        <ul class="hands-list" id="hands-list"></ul>
+        <p class="hands-hint">再点同一样会放回去。</p>
+      </aside>
+    </header>
+
+    <div class="viewport" id="viewport">
+      <div class="stage" id="stage" aria-label="厨房场景">
+        <!-- 后墙：灶台 + 烤箱，同一套柜子语言。第 1 阶段烤箱只做关和烘烤。 -->
+        <div class="prop prop-stove" id="prop-stove">
+          <img id="stove-img" src="assets/phase1/stove-off.jpg" alt="后柜灶台，炉关着" draggable="false" width="1024" height="1024">
+          <button type="button" class="hotspot" id="hotspot-stove" aria-label="灶台" aria-pressed="false"></button>
+        </div>
+
+        <div class="prop prop-oven" id="prop-oven">
+          <img id="oven-img" src="assets/phase1/oven-closed.jpg" alt="后柜里的烤箱，门关着" draggable="false" width="1024" height="1024">
+          <button type="button" class="hotspot" id="hotspot-oven" aria-label="烤箱门" aria-pressed="false"></button>
+        </div>
+
+        <!-- 侧边：层架、冰箱、咖啡角 -->
+        <div class="prop prop-shelf" id="prop-shelf">
+          <img id="shelf-img" src="assets/phase1/shelf.jpg" alt="浅木开放层架，放着面粉、糖和可乐" draggable="false" width="1024" height="1024">
+          <div class="ingredient-layer" id="shelf-layer">
+            <!-- 热区由脚本按图内坐标定位；重叠按离中心更近的算 -->
+          </div>
+        </div>
+
+        <div class="prop prop-fridge" id="prop-fridge">
+          <img id="fridge-img" src="assets/phase1/fridge-closed.jpg" alt="不锈钢冰箱，门关着" draggable="false" width="1024" height="1024">
+          <button type="button" class="hotspot hotspot-fridge" id="hotspot-fridge" aria-label="冰箱门" aria-pressed="false"></button>
+          <div class="ingredient-layer" id="ingredient-layer" hidden>
+          </div>
+        </div>
+
+        <div class="prop prop-coffee" id="prop-coffee">
+          <img id="coffee-img" src="assets/phase1/coffee-off.jpg" alt="咖啡角的白咖啡机，关着" draggable="false" width="1024" height="1024">
+          <button type="button" class="hotspot" id="hotspot-coffee" aria-label="咖啡机" aria-pressed="false"></button>
+        </div>
+
+        <!-- 前岛：水龙头 / 水槽。只点高黑龙头。 -->
+        <div class="prop prop-island" id="prop-island">
+          <img id="island-img" src="assets/phase1/island-sink-off.jpg" alt="岛台上的水槽和高颈龙头，水关着" draggable="false" width="1024" height="1024">
+          <button type="button" class="hotspot hotspot-faucet" id="hotspot-faucet" aria-label="水龙头" aria-pressed="false"></button>
+        </div>
+
+        <!-- 案板和搅拌碗以后摆上岛台，现在靠近岛台 -->
+        <div class="prop prop-board" id="prop-board">
+          <img id="board-img" src="assets/phase1/board-empty.jpg" alt="空木案板，上面放着一把刀" draggable="false" width="1024" height="1024">
+          <button type="button" class="hotspot" id="hotspot-board" aria-label="案板" aria-pressed="false"></button>
+        </div>
+
+        <div class="prop prop-bowl" id="prop-bowl">
+          <img id="bowl-img" src="assets/phase1/bowl-empty.jpg" alt="空的搅拌碗，旁边有一把木勺" draggable="false" width="1024" height="1024">
+          <button type="button" class="hotspot" id="hotspot-bowl" aria-label="搅拌碗" aria-pressed="false"></button>
+        </div>
+
+        <!-- 吧台椅靠近岛台探出的长边下面 -->
+        <div class="prop prop-stools" id="prop-stools">
+          <img id="stools-img" src="assets/phase1/stools.jpg" alt="两把吧台椅，靠在岛台边" draggable="false" width="1024" height="1024">
+          <button type="button" class="hotspot" id="hotspot-stools" aria-label="吧台椅" aria-pressed="false"></button>
+        </div>
+      </div>
+    </div>
+
+
+    <div class="zoom-bar" role="group" aria-label="缩放">
+      <button type="button" id="btn-zoom-in" title="放大" aria-label="放大">＋</button>
+      <button type="button" id="btn-zoom-out" title="缩小" aria-label="缩小">−</button>
+      <button type="button" id="btn-fit" title="回到全景" aria-label="全景">全景</button>
+    </div>
+  </div>
+
+  <script src="js/kitchen.js"></script>
+</body>
+</html>
