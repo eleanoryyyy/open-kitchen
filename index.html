@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>开放式厨房</title>
+  <link rel="stylesheet" href="css/kitchen.css">
+</head>
+<body>
+  <div class="page">
+    <header class="top">
+      <div class="top-main">
+        <h1>开放式厨房</h1>
+        <p class="narration" id="narration" aria-live="polite">午后的厨房，还什么都没开始。</p>
+      </div>
+      <aside class="hands" id="hands" hidden>
+        <p class="hands-label">手上</p>
+        <ul class="hands-list" id="hands-list"></ul>
+        <p class="hands-hint">再点同一样会放回去。</p>
+      </aside>
+    </header>
+
+    <div class="viewport" id="viewport">
+      <div class="stage" id="stage" aria-label="厨房场景">
+        <img
+          id="room-img"
+          class="room"
+          src="assets/phase1/room.jpg"
+          width="1280"
+          height="720"
+          alt="开放式厨房整间房间：嵌入柜墙的不锈钢对开门冰箱，岛柜暖白、后柜浅灰木，面粉糖可乐在咖啡墙开放格，水关着，冰箱门关着，灶和烤箱关着，案板和碗是空的，椅子靠在岛边，咖啡机关着"
+          draggable="false"
+        >
+        <div class="overlay-layer" id="overlay-layer"></div>
+        <div class="hotspot-layer" id="hotspot-layer">
+          <button type="button" class="hotspot" id="hotspot-faucet" data-id="faucet" aria-label="水龙头" aria-pressed="false"></button>
+          <button type="button" class="hotspot" id="hotspot-stove" data-id="stove" aria-label="灶台" aria-pressed="false"></button>
+          <button type="button" class="hotspot" id="hotspot-oven" data-id="oven" aria-label="烤箱门" aria-pressed="false"></button>
+          <button type="button" class="hotspot" id="hotspot-board" data-id="board" aria-label="案板" aria-pressed="false"></button>
+          <button type="button" class="hotspot" id="hotspot-bowl" data-id="bowl" aria-label="搅拌碗" aria-pressed="false"></button>
+          <button type="button" class="hotspot" id="hotspot-stools" data-id="stools" aria-label="吧台椅" aria-pressed="false"></button>
+          <button type="button" class="hotspot" id="hotspot-flour" data-id="flour" aria-label="拿起面粉"></button>
+          <button type="button" class="hotspot" id="hotspot-sugar" data-id="sugar" aria-label="拿起糖"></button>
+          <button type="button" class="hotspot" id="hotspot-cola" data-id="cola" aria-label="拿起可乐"></button>
+          <button type="button" class="hotspot" id="hotspot-fridge" data-id="fridge" aria-label="冰箱门" aria-pressed="false"></button>
+          <button type="button" class="hotspot" id="hotspot-egg" data-id="egg" aria-label="拿起蛋" hidden></button>
+          <button type="button" class="hotspot" id="hotspot-tomato" data-id="tomato" aria-label="拿起西红柿" hidden></button>
+          <button type="button" class="hotspot" id="hotspot-butter" data-id="butter" aria-label="拿起黄油" hidden></button>
+          <button type="button" class="hotspot" id="hotspot-rice" data-id="rice" aria-label="拿起米饭" hidden></button>
+          <button type="button" class="hotspot" id="hotspot-tofu" data-id="tofu" aria-label="拿起豆腐" hidden></button>
+          <button type="button" class="hotspot" id="hotspot-greens" data-id="greens" aria-label="拿起青菜" hidden></button>
+          <button type="button" class="hotspot" id="hotspot-broccoli" data-id="broccoli" aria-label="拿起西兰花" hidden></button>
+          <button type="button" class="hotspot" id="hotspot-wing" data-id="wing" aria-label="拿起鸡翅" hidden></button>
+          <button type="button" class="hotspot" id="hotspot-toast" data-id="toast" aria-label="拿起吐司" hidden></button>
+          <button type="button" class="hotspot" id="hotspot-milk" data-id="milk" aria-label="拿起牛奶" hidden></button>
+          <button type="button" class="hotspot" id="hotspot-pasta" data-id="pasta" aria-label="拿起意面" hidden></button>
+          <button type="button" class="hotspot" id="hotspot-coffee" data-id="coffee" aria-label="咖啡机" aria-pressed="false"></button>
+        </div>
+      </div>
+    </div>
+
+    <div class="zoom-bar" role="group" aria-label="缩放">
+      <button type="button" id="btn-zoom-in" title="放大" aria-label="放大">＋</button>
+      <button type="button" id="btn-zoom-out" title="缩小" aria-label="缩小">−</button>
+      <button type="button" id="btn-fit" title="回到全景" aria-label="全景">全景</button>
+    </div>
+  </div>
+
+  <script src="js/kitchen.js"></script>
+</body>
+</html>
