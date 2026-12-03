@@ -1,103 +1,122 @@
 /* 开放式厨房 · 第 1 阶段
-   只用 assets/phase1/ 里给页面用的状态图和 cut/ 小图。
-   不要用 _src/、蓝柜旧图，也不要把总览图接进页面。
-   热区坐标按 1024×1024 图，页面缩放时按比例映射。
-   再点同一样食材会放回去。 */
+   唯一场景底是 assets/phase1/room.jpg（1280×720）。
+   不要把 1024 奶油底隔离物件图贴进场景，也不要用它们切换画面。
+   不要用 _src/、蓝柜旧图、fridge-ingredients.jpg、oven-open.jpg、
+   shelf-items.jpg、_src/_room-hits.png 作页面素材。
+   旧叠加图已废弃（已移到 _src/overlays-v1-old-room/），不要再接。
+   当前没有可视叠加：点击仍切换逻辑状态和旁白，只是暂时没有叠加图。
+   水龙头叠加图等 room.jpg 改完朝向、VISUAL 写了新位置再接，不要按现在反着的方向接。
+   糖/可乐已改到咖啡墙开放格，不再被冰箱门挡住，随时可点。
+   开门拿冰箱食材等 VISUAL 写了新位置再接；旧食材热区已禁用。
+   热区按房间 1280×720 坐标（VISUAL 第 10 节），缩放时一起缩放。
+   面粉/糖/可乐可拿起，芯片用 cut/ 小图；再点同一样会放回去。 */
 
 (function () {
   "use strict";
 
-  var STAGE_W = 1560;
-  var STAGE_H = 1580;
-  var IMG = 1024;
+  var STAGE_W = 1280;
+  var STAGE_H = 720;
   var MIN_HIT = 44;
   var ZOOM_STEP = 1.28;
   var AMBIENT = "午后的厨房，还什么都没开始。";
-
   var ASSETS = "assets/phase1/";
+  var ROOM_SRC = ASSETS + "room.jpg";
 
-  var islandSrc = {
-    off: ASSETS + "island-sink-off.jpg",
-    on: ASSETS + "island-sink-on.jpg"
-  };
-  var fridgeSrc = {
-    closed: ASSETS + "fridge-closed.jpg",
-    open: ASSETS + "fridge-open.jpg"
-  };
-  var ovenSrc = {
-    closed: ASSETS + "oven-closed.jpg",
-    baking: ASSETS + "oven-baking.jpg"
-  };
-  var stoveSrc = {
-    off: ASSETS + "stove-off.jpg",
-    on: ASSETS + "stove-on.jpg"
-  };
-  var boardSrc = {
-    empty: ASSETS + "board-empty.jpg",
-    used: ASSETS + "board-used.jpg"
-  };
-  var bowlSrc = {
-    empty: ASSETS + "bowl-empty.jpg",
-    mixed: ASSETS + "bowl-mixed.jpg"
-  };
-  var stoolsSrc = {
-    parked: ASSETS + "stools.jpg",
-    pulled: ASSETS + "stools-pulled.jpg"
-  };
-  var coffeeSrc = {
-    off: ASSETS + "coffee-off.jpg",
-    on: ASSETS + "coffee-on.jpg"
-  };
+  /* 新叠加图按 VISUAL 第 10 节写出的贴图位置再接。
+     水龙头叠加即使 overlays/ 里已有 faucet-on.png，也等 room.jpg 改完朝向后再接。 */
+  var OVERLAY_ART = [];
 
-  // 高黑龙头，约 x 468–560，y 188–300。不要扩到整座岛或水槽。
-  var FAUCET = { x0: 468, y0: 188, x1: 560, y1: 300, sinkLimitY: 310 };
-
-  // 关着的冰箱箱体；开着时门往左开，箱体更宽。门上四格不单独设热区。
-  var FRIDGE_BODY = {
-    closed: { x0: 358, y0: 71, x1: 778, y1: 938 },
-    open: { x0: 197, y0: 71, x1: 779, y1: 920 }
-  };
-
-  // 黑色烤箱门和把手。关着这张约 x 500–690，y 370–730。
-  // 实际黑门左侧约到 450，扩触区时优先往左，避免点到两边浅木柜门。
-  var OVEN_DOOR = { x0: 500, y0: 370, x1: 690, y1: 730, woodLeft: 448, woodRight: 688 };
-
-  // 黑色灶面和旋钮。不要点亮两边柜门或吊柜/烟机。
-  var STOVE_TOP = { x0: 385, y0: 300, x1: 725, y1: 538, minX: 375, maxX: 735, minY: 290, maxY: 545 };
-
-  // 整块案板。
-  var BOARD = { x0: 220, y0: 310, x1: 800, y1: 785 };
-
-  // 碗本身。旁边的勺不必单独设热区。
-  var BOWL = { x0: 255, y0: 275, x1: 715, y1: 665 };
-
-  // 点任意一把椅子切换；也可用整组热区。
-  var STOOLS = { x0: 230, y0: 175, x1: 820, y1: 850 };
-
-  // 只点白咖啡机，不要把整组柜子或银奶缸当热区。
-  var COFFEE = { x0: 395, y0: 250, x1: 548, y1: 505, minX: 385, maxX: 555, minY: 235, maxY: 515 };
-
-  var INGREDIENTS = [
-    { id: "egg", name: "蛋", src: ASSETS + "cut/egg.png", x0: 400, y0: 225, x1: 505, y1: 295 },
-    { id: "tomato", name: "西红柿", src: ASSETS + "cut/tomato.png", x0: 500, y0: 255, x1: 610, y1: 335 },
-    { id: "butter", name: "黄油", src: ASSETS + "cut/butter.png", x0: 398, y0: 338, x1: 498, y1: 412 },
-    { id: "rice", name: "米饭", src: ASSETS + "cut/rice.png", x0: 500, y0: 358, x1: 608, y1: 442 },
-    { id: "tofu", name: "豆腐", src: ASSETS + "cut/tofu.png", x0: 398, y0: 448, x1: 492, y1: 535 },
-    { id: "greens", name: "青菜", src: ASSETS + "cut/greens.png", x0: 488, y0: 458, x1: 560, y1: 558 },
-    { id: "broccoli", name: "西兰花", src: ASSETS + "cut/broccoli.png", x0: 540, y0: 478, x1: 632, y1: 572 },
-    { id: "wing", name: "鸡翅", src: ASSETS + "cut/wing.png", x0: 398, y0: 558, x1: 518, y1: 642 },
-    { id: "toast", name: "吐司", src: ASSETS + "cut/toast.png", x0: 508, y0: 608, x1: 608, y1: 688 },
-    { id: "milk", name: "牛奶", src: ASSETS + "cut/milk.png", x0: 408, y0: 658, x1: 468, y1: 782 },
-    { id: "pasta", name: "意面", src: ASSETS + "cut/pasta.png", x0: 472, y0: 718, x1: 608, y1: 812 }
+  /* 热区来自 VISUAL-phase1.md §10，按 room.jpg 1280×720。
+     expand 收紧：不要把冰箱扩到整座岛台备餐面，也不要把咖啡机扩到面粉/糖/可乐。
+     十一件冰箱食材的旧热区已禁用，等 VISUAL 写了新位置再接。 */
+  var TARGETS = [
+    {
+      id: "faucet",
+      kind: "toggle",
+      label: "水龙头",
+      x0: 540, y0: 348, x1: 580, y1: 420,
+      expand: { preferLeft: 0.5, preferUp: 0.55, minX: 525, maxX: 595, minY: 335, maxY: 435 }
+    },
+    {
+      id: "stove",
+      kind: "toggle",
+      label: "灶台",
+      x0: 300, y0: 275, x1: 445, y1: 345,
+      expand: { preferLeft: 0.5, preferUp: 0.7, minX: 290, maxX: 455, minY: 260, maxY: 350 }
+    },
+    {
+      id: "oven",
+      kind: "toggle",
+      label: "烤箱门",
+      x0: 330, y0: 335, x1: 425, y1: 460,
+      expand: { preferLeft: 0.5, preferUp: 0.25, minX: 320, maxX: 440, minY: 332, maxY: 475 }
+    },
+    {
+      id: "board",
+      kind: "toggle",
+      label: "案板",
+      x0: 600, y0: 380, x1: 705, y1: 435,
+      expand: { preferLeft: 0.5, preferUp: 0.35, minX: 590, maxX: 715, minY: 370, maxY: 450 }
+    },
+    {
+      id: "bowl",
+      kind: "toggle",
+      label: "搅拌碗",
+      x0: 675, y0: 355, x1: 735, y1: 405,
+      expand: { preferLeft: 0.35, preferUp: 0.35, minX: 665, maxX: 750, minY: 345, maxY: 420 }
+    },
+    {
+      id: "stools",
+      kind: "toggle",
+      label: "吧台椅",
+      x0: 640, y0: 450, x1: 820, y1: 640,
+      expand: { preferLeft: 0.5, preferUp: 0.5, minX: 630, maxX: 830, minY: 445, maxY: 655 }
+    },
+    {
+      id: "flour",
+      kind: "item",
+      label: "面粉",
+      name: "面粉",
+      src: ASSETS + "cut/flour.png",
+      x0: 935, y0: 100, x1: 985, y1: 165,
+      expand: { preferLeft: 0.5, preferUp: 0.55, minX: 920, maxX: 990, minY: 90, maxY: 172 }
+    },
+    {
+      id: "sugar",
+      kind: "item",
+      label: "糖",
+      name: "糖",
+      src: ASSETS + "cut/sugar.png",
+      x0: 985, y0: 115, x1: 1025, y1: 170,
+      expand: { preferLeft: 0.35, preferUp: 0.5, minX: 980, maxX: 1045, minY: 100, maxY: 174 }
+    },
+    {
+      id: "cola",
+      kind: "item",
+      label: "可乐",
+      name: "可乐",
+      src: ASSETS + "cut/cola.png",
+      x0: 930, y0: 175, x1: 975, y1: 225,
+      expand: { preferLeft: 0.5, preferUp: 0.5, minX: 915, maxX: 990, minY: 168, maxY: 238 }
+    },
+    {
+      id: "fridge",
+      kind: "toggle",
+      label: "冰箱门",
+      /* 对开门整组：开着和关着都用同一热区 575,125,720,405。旧左侧门板坐标已作废。 */
+      x0: 575, y0: 125, x1: 720, y1: 405,
+      expand: { preferLeft: 0.15, preferUp: 0.5, minX: 570, maxX: 735, minY: 115, maxY: 405 }
+    },
+    {
+      id: "coffee",
+      kind: "toggle",
+      label: "咖啡机",
+      x0: 940, y0: 240, x1: 995, y1: 300,
+      expand: { preferLeft: 0.5, preferUp: 0.2, minX: 925, maxX: 1015, minY: 230, maxY: 320 }
+    }
   ];
 
-  var SHELF_ITEMS = [
-    { id: "flour", name: "面粉", src: ASSETS + "cut/flour.png", x0: 455, y0: 205, x1: 620, y1: 425 },
-    { id: "sugar", name: "糖", src: ASSETS + "cut/sugar.png", x0: 488, y0: 448, x1: 615, y1: 608 },
-    { id: "cola", name: "可乐", src: ASSETS + "cut/cola.png", x0: 505, y0: 665, x1: 605, y1: 812 }
-  ];
-
-  var ALL_ITEMS = INGREDIENTS.concat(SHELF_ITEMS);
+  var ITEMS = TARGETS.filter(function (t) { return t.kind === "item"; });
 
   var state = {
     waterOn: false,
@@ -118,57 +137,35 @@
 
   var viewport = document.getElementById("viewport");
   var stage = document.getElementById("stage");
+  var roomImg = document.getElementById("room-img");
   var narrationEl = document.getElementById("narration");
-  var islandImg = document.getElementById("island-img");
-  var fridgeImg = document.getElementById("fridge-img");
-  var ovenImg = document.getElementById("oven-img");
-  var stoveImg = document.getElementById("stove-img");
-  var boardImg = document.getElementById("board-img");
-  var bowlImg = document.getElementById("bowl-img");
-  var stoolsImg = document.getElementById("stools-img");
-  var coffeeImg = document.getElementById("coffee-img");
-  var faucetBtn = document.getElementById("hotspot-faucet");
-  var fridgeBtn = document.getElementById("hotspot-fridge");
-  var ovenBtn = document.getElementById("hotspot-oven");
-  var stoveBtn = document.getElementById("hotspot-stove");
-  var boardBtn = document.getElementById("hotspot-board");
-  var bowlBtn = document.getElementById("hotspot-bowl");
-  var stoolsBtn = document.getElementById("hotspot-stools");
-  var coffeeBtn = document.getElementById("hotspot-coffee");
-  var ingredientLayer = document.getElementById("ingredient-layer");
-  var shelfLayer = document.getElementById("shelf-layer");
   var handsEl = document.getElementById("hands");
   var handsList = document.getElementById("hands-list");
 
-  var narrTimer = null;
-  var ingredientBtns = {};
-  var shelfBtns = {};
+  var buttons = {};
+  TARGETS.forEach(function (t) {
+    buttons[t.id] = document.getElementById("hotspot-" + t.id);
+  });
 
-  function buildItemButtons(items, layer, btnMap, className, onClick) {
-    items.forEach(function (item) {
-      var btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "hotspot " + className;
-      btn.dataset.id = item.id;
-      btn.setAttribute("aria-label", "拿起" + item.name);
-      btn.addEventListener("click", function (ev) {
-        ev.preventDefault();
-        ev.stopPropagation();
-        onClick(item.id, ev);
-      });
-      layer.appendChild(btn);
-      btnMap[item.id] = btn;
-    });
+  var narrTimer = null;
+
+  function targetById(id) {
+    for (var i = 0; i < TARGETS.length; i++) {
+      if (TARGETS[i].id === id) return TARGETS[i];
+    }
+    return null;
   }
 
   function placeRect(el, x0, y0, x1, y1) {
-    el.style.left = (x0 / IMG) * 100 + "%";
-    el.style.top = (y0 / IMG) * 100 + "%";
-    el.style.width = ((x1 - x0) / IMG) * 100 + "%";
-    el.style.height = ((y1 - y0) / IMG) * 100 + "%";
+    el.style.left = (x0 / STAGE_W) * 100 + "%";
+    el.style.top = (y0 / STAGE_H) * 100 + "%";
+    el.style.width = ((x1 - x0) / STAGE_W) * 100 + "%";
+    el.style.height = ((y1 - y0) / STAGE_H) * 100 + "%";
   }
 
-  /* 把热区扩到屏幕上至少约 44px。尽量保持原始中心，碰到限制时宁可略小于 44px，也不要把中心挪到别的物件上。 */
+  /* 把热区扩到屏幕上至少约 44px。只向外扩，始终盖住原始热区；
+     扩的时候可按 prefer 偏向某一侧。碰到限制时宁可略小于 44px，
+     也不要把中心挪到旁边物件，或扩到整座岛、整组柜子、木柜门、奶缸。 */
   function expandRect(rect, screenPerUnit, opts) {
     opts = opts || {};
     var need = MIN_HIT / screenPerUnit;
@@ -176,15 +173,29 @@
     var cy = (rect.y0 + rect.y1) / 2;
     var preferLeft = opts.preferLeft != null ? opts.preferLeft : 0.5;
     var preferUp = opts.preferUp != null ? opts.preferUp : 0.5;
+    var origW = rect.x1 - rect.x0;
+    var origH = rect.y1 - rect.y0;
 
-    var w = Math.max(rect.x1 - rect.x0, need);
-    var h = Math.max(rect.y1 - rect.y0, need);
-    var x0 = cx - w * preferLeft;
-    var x1 = x0 + w;
-    var y0 = cy - h * preferUp;
-    var y1 = y0 + h;
+    var x0 = rect.x0;
+    var x1 = rect.x1;
+    var y0 = rect.y0;
+    var y1 = rect.y1;
 
-    // 只裁到允许范围内，不再把整框平移，以免中心跑到旁边那件食材上
+    if (origW < need) {
+      x0 = cx - need * preferLeft;
+      x1 = x0 + need;
+    }
+    if (origH < need) {
+      y0 = cy - need * preferUp;
+      y1 = y0 + need;
+    }
+
+    // 扩展后仍要包住原始框，避免 prefer 把官方热区底部或把手一侧移出去
+    x0 = Math.min(x0, rect.x0);
+    x1 = Math.max(x1, rect.x1);
+    y0 = Math.min(y0, rect.y0);
+    y1 = Math.max(y1, rect.y1);
+
     if (opts.minX != null) x0 = Math.max(x0, opts.minX);
     if (opts.maxX != null) x1 = Math.min(x1, opts.maxX);
     if (opts.minY != null) y0 = Math.max(y0, opts.minY);
@@ -195,125 +206,80 @@
     return { x0: x0, y0: y0, x1: x1, y1: y1 };
   }
 
-  function screenPerUnit(propEl) {
-    var rect = propEl.getBoundingClientRect();
-    return rect.width / IMG;
+  function screenPerUnit() {
+    var rect = stage.getBoundingClientRect();
+    return rect.width / STAGE_W;
+  }
+
+  function isActive(t) {
+    if (t.when === "fridgeOpen") return state.fridgeOpen;
+    if (t.when === "fridgeClosed") return !state.fridgeOpen;
+    return true;
+  }
+
+  function hitRect(t) {
+    if (t.id === "fridge" && state.fridgeOpen && t.open) return t.open;
+    return t;
   }
 
   function layoutHotspots() {
-    var faucetSPU = screenPerUnit(document.getElementById("prop-island"));
-    var faucet = expandRect(FAUCET, faucetSPU, {
-      preferLeft: 0.5,
-      preferUp: 0.85,
-      maxY: FAUCET.sinkLimitY,
-      minY: 80,
-      minX: 400,
-      maxX: 640
+    var spu = screenPerUnit();
+    if (!isFinite(spu) || spu <= 0) return;
+    TARGETS.forEach(function (t) {
+      var btn = buttons[t.id];
+      if (!btn) return;
+      if (!isActive(t)) {
+        btn.hidden = true;
+        return;
+      }
+      btn.hidden = false;
+      var rect = hitRect(t);
+      var hit = expandRect(rect, spu, rect.expand || t.expand || {});
+      placeRect(btn, hit.x0, hit.y0, hit.x1, hit.y1);
     });
-    placeRect(faucetBtn, faucet.x0, faucet.y0, faucet.x1, faucet.y1);
-
-    var fridgeSPU = screenPerUnit(document.getElementById("prop-fridge"));
-    var body = state.fridgeOpen ? FRIDGE_BODY.open : FRIDGE_BODY.closed;
-    var bodyHit = expandRect(body, fridgeSPU, {});
-    placeRect(fridgeBtn, bodyHit.x0, bodyHit.y0, bodyHit.x1, bodyHit.y1);
-
-    INGREDIENTS.forEach(function (item) {
-      var hit = expandRect(item, fridgeSPU, {
-        minX: 370,
-        maxX: 650,
-        minY: 200,
-        maxY: 830
-      });
-      placeRect(ingredientBtns[item.id], hit.x0, hit.y0, hit.x1, hit.y1);
-    });
-
-    var ovenSPU = screenPerUnit(document.getElementById("prop-oven"));
-    var oven = expandRect(OVEN_DOOR, ovenSPU, {
-      preferLeft: 0.85,
-      preferUp: 0.5,
-      minX: OVEN_DOOR.woodLeft,
-      maxX: OVEN_DOOR.woodRight
-    });
-    placeRect(ovenBtn, oven.x0, oven.y0, oven.x1, oven.y1);
-
-    var stoveSPU = screenPerUnit(document.getElementById("prop-stove"));
-    var stove = expandRect(STOVE_TOP, stoveSPU, {
-      preferLeft: 0.5,
-      preferUp: 0.6,
-      minX: STOVE_TOP.minX,
-      maxX: STOVE_TOP.maxX,
-      minY: STOVE_TOP.minY,
-      maxY: STOVE_TOP.maxY
-    });
-    placeRect(stoveBtn, stove.x0, stove.y0, stove.x1, stove.y1);
-
-    var boardSPU = screenPerUnit(document.getElementById("prop-board"));
-    var board = expandRect(BOARD, boardSPU, {});
-    placeRect(boardBtn, board.x0, board.y0, board.x1, board.y1);
-
-    var bowlSPU = screenPerUnit(document.getElementById("prop-bowl"));
-    var bowl = expandRect(BOWL, bowlSPU, {
-      preferLeft: 0.7,
-      preferUp: 0.75,
-      maxX: 720,
-      maxY: 670
-    });
-    placeRect(bowlBtn, bowl.x0, bowl.y0, bowl.x1, bowl.y1);
-
-    var stoolsSPU = screenPerUnit(document.getElementById("prop-stools"));
-    var stools = expandRect(STOOLS, stoolsSPU, {});
-    placeRect(stoolsBtn, stools.x0, stools.y0, stools.x1, stools.y1);
-
-    var coffeeSPU = screenPerUnit(document.getElementById("prop-coffee"));
-    var coffee = expandRect(COFFEE, coffeeSPU, {
-      preferLeft: 0.55,
-      preferUp: 0.55,
-      minX: COFFEE.minX,
-      maxX: COFFEE.maxX,
-      minY: COFFEE.minY,
-      maxY: COFFEE.maxY
-    });
-    placeRect(coffeeBtn, coffee.x0, coffee.y0, coffee.x1, coffee.y1);
-
-    var shelfSPU = screenPerUnit(document.getElementById("prop-shelf"));
-    SHELF_ITEMS.forEach(function (item) {
-      var hit = expandRect(item, shelfSPU, {
-        minX: 440,
-        maxX: 640
-      });
-      placeRect(shelfBtns[item.id], hit.x0, hit.y0, hit.x1, hit.y1);
+    /* 冰箱食材按钮留在 HTML 里，但旧坐标已作废，始终 hidden。 */
+    ["egg","tomato","butter","rice","tofu","greens","broccoli","wing","toast","milk","pasta"].forEach(function (id) {
+      var leftover = document.getElementById("hotspot-" + id);
+      if (leftover) leftover.hidden = true;
     });
   }
 
-  function clientToImage(ev, propEl) {
-    var rect = propEl.getBoundingClientRect();
+  function clientToRoom(ev) {
+    var rect = stage.getBoundingClientRect();
     return {
-      x: ((ev.clientX - rect.left) / rect.width) * IMG,
-      y: ((ev.clientY - rect.top) / rect.height) * IMG
+      x: ((ev.clientX - rect.left) / rect.width) * STAGE_W,
+      y: ((ev.clientY - rect.top) / rect.height) * STAGE_H
     };
   }
 
-  function pickItemFromEvent(ev, items, btnMap, propId) {
-    var propEl = document.getElementById(propId);
-    var pos = clientToImage(ev, propEl);
-    var hits = items.filter(function (it) {
-      return pos.x >= it.x0 && pos.x <= it.x1 && pos.y >= it.y0 && pos.y <= it.y1;
+  /* 灶和烤箱、案板和碗、面粉和糖，以及案板/碗与冰箱（等距下冰箱在岛台后面）重叠时，按离当前有效热区中心更近的算。 */
+  function pickTarget(ev, fallbackId) {
+    var pos = clientToRoom(ev);
+    var active = TARGETS.filter(isActive);
+    var hits = active.filter(function (t) {
+      var r = hitRect(t);
+      return pos.x >= r.x0 && pos.x <= r.x1 && pos.y >= r.y0 && pos.y <= r.y1;
     });
     if (!hits.length) {
-      hits = items.filter(function (it) {
-        var r = btnMap[it.id].getBoundingClientRect();
+      hits = active.filter(function (t) {
+        var btn = buttons[t.id];
+        if (!btn || btn.hidden) return false;
+        var r = btn.getBoundingClientRect();
         return ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom;
       });
     }
-    if (!hits.length) return null;
+    if (!hits.length) {
+      var fb = targetById(fallbackId);
+      return fb && isActive(fb) ? fb : null;
+    }
     if (hits.length === 1) return hits[0];
-    var propBox = propEl.getBoundingClientRect();
-    return hits.reduce(function (best, it) {
-      var cx = propBox.left + (((it.x0 + it.x1) / 2) / IMG) * propBox.width;
-      var cy = propBox.top + (((it.y0 + it.y1) / 2) / IMG) * propBox.height;
-      var d = (ev.clientX - cx) * (ev.clientX - cx) + (ev.clientY - cy) * (ev.clientY - cy);
-      return d < best.d ? { item: it, d: d } : best;
-    }, { item: null, d: Infinity }).item;
+    return hits.reduce(function (best, t) {
+      var r = hitRect(t);
+      var cx = (r.x0 + r.x1) / 2;
+      var cy = (r.y0 + r.y1) / 2;
+      var d = (pos.x - cx) * (pos.x - cx) + (pos.y - cy) * (pos.y - cy);
+      return d < best.d ? { t: t, d: d } : best;
+    }, { t: null, d: Infinity }).t;
   }
 
   function say(text) {
@@ -329,29 +295,90 @@
     }, 2000);
   }
 
+  /* 场景底始终是 room.jpg；有叠加图的状态只显示/隐藏对应矩形，不换底图。 */
+  function keepRoom() {
+    if (roomImg.getAttribute("src") !== ROOM_SRC) {
+      roomImg.src = ROOM_SRC;
+    }
+  }
+
+  function overlayEl(id) {
+    return document.getElementById("overlay-" + id);
+  }
+
+  function setOverlay(id, on) {
+    var el = overlayEl(id);
+    if (el) el.hidden = !on;
+  }
+
+  function setPressed(id, on) {
+    var btn = buttons[id];
+    if (btn) btn.setAttribute("aria-pressed", on ? "true" : "false");
+  }
+
   function toggleWater() {
     state.waterOn = !state.waterOn;
-    islandImg.src = state.waterOn ? islandSrc.on : islandSrc.off;
-    islandImg.alt = state.waterOn ? "岛台上的水槽和高颈龙头，水开着" : "岛台上的水槽和高颈龙头，水关着";
-    faucetBtn.setAttribute("aria-pressed", state.waterOn ? "true" : "false");
+    keepRoom();
+    setOverlay("faucet", state.waterOn);
+    setPressed("faucet", state.waterOn);
     say(state.waterOn ? "水流进水槽里。" : "水停了。");
   }
 
-  function setFridgeOpen(open) {
-    state.fridgeOpen = open;
-    fridgeImg.src = open ? fridgeSrc.open : fridgeSrc.closed;
-    fridgeImg.alt = open ? "不锈钢冰箱，门开着，里面有食材" : "不锈钢冰箱，门关着";
-    fridgeBtn.setAttribute("aria-pressed", open ? "true" : "false");
-    ingredientLayer.hidden = !open;
-    INGREDIENTS.forEach(function (item) {
-      ingredientBtns[item.id].hidden = !open;
-    });
+  function toggleFridge() {
+    state.fridgeOpen = !state.fridgeOpen;
+    keepRoom();
+    setOverlay("fridge", state.fridgeOpen);
+    setPressed("fridge", state.fridgeOpen);
     layoutHotspots();
+    say(state.fridgeOpen ? "冰箱门开了，冷气漏出来一点。" : "门带上了。");
   }
 
-  function toggleFridge() {
-    setFridgeOpen(!state.fridgeOpen);
-    say(state.fridgeOpen ? "冰箱门开了，冷气漏出来一点。" : "门带上了。");
+  function toggleOven() {
+    state.ovenBaking = !state.ovenBaking;
+    keepRoom();
+    setOverlay("oven", state.ovenBaking);
+    setPressed("oven", state.ovenBaking);
+    say(state.ovenBaking ? "烤箱亮起来，窗里暖暖的。" : "烤箱又暗下去了。");
+  }
+
+  function toggleStove() {
+    state.stoveOn = !state.stoveOn;
+    keepRoom();
+    setOverlay("stove", state.stoveOn);
+    setPressed("stove", state.stoveOn);
+    say(state.stoveOn ? "灶上点起一小簇火。" : "火收了。");
+  }
+
+  function toggleBoard() {
+    state.boardUsed = !state.boardUsed;
+    keepRoom();
+    setOverlay("board", state.boardUsed);
+    setPressed("board", state.boardUsed);
+    say(state.boardUsed ? "案板上多了几片西红柿。" : "案板又净了。");
+  }
+
+  function toggleBowl() {
+    state.bowlMixed = !state.bowlMixed;
+    keepRoom();
+    setOverlay("bowl", state.bowlMixed);
+    setPressed("bowl", state.bowlMixed);
+    say(state.bowlMixed ? "碗里搅出一团面糊。" : "碗又空了。");
+  }
+
+  function toggleStools() {
+    state.stoolsPulled = !state.stoolsPulled;
+    keepRoom();
+    setOverlay("stools", state.stoolsPulled);
+    setPressed("stools", state.stoolsPulled);
+    say(state.stoolsPulled ? "左边那把椅子拉开了一点。" : "椅子又推回去了。");
+  }
+
+  function toggleCoffee() {
+    state.coffeeOn = !state.coffeeOn;
+    keepRoom();
+    setOverlay("coffee", state.coffeeOn);
+    setPressed("coffee", state.coffeeOn);
+    say(state.coffeeOn ? "咖啡机亮了，杯子里慢慢满起来。" : "咖啡机又安静了。");
   }
 
   function toggleHold(item) {
@@ -366,22 +393,9 @@
     renderHands();
   }
 
-  function onFridgeItemClick(fallbackId, ev) {
-    if (!state.fridgeOpen) return;
-    var item = pickItemFromEvent(ev, INGREDIENTS, ingredientBtns, "prop-fridge") || itemById(fallbackId);
-    if (!item) return;
-    toggleHold(item);
-  }
-
-  function onShelfItemClick(fallbackId, ev) {
-    var item = pickItemFromEvent(ev, SHELF_ITEMS, shelfBtns, "prop-shelf") || itemById(fallbackId);
-    if (!item) return;
-    toggleHold(item);
-  }
-
   function itemById(id) {
-    for (var i = 0; i < ALL_ITEMS.length; i++) {
-      if (ALL_ITEMS[i].id === id) return ALL_ITEMS[i];
+    for (var i = 0; i < ITEMS.length; i++) {
+      if (ITEMS[i].id === id) return ITEMS[i];
     }
     return null;
   }
@@ -395,6 +409,7 @@
     handsEl.hidden = false;
     state.holding.forEach(function (id) {
       var item = itemById(id);
+      if (!item) return;
       var li = document.createElement("li");
       var img = document.createElement("img");
       img.src = item.src;
@@ -407,81 +422,34 @@
     });
   }
 
-  function toggleOven() {
-    state.ovenBaking = !state.ovenBaking;
-    ovenImg.src = state.ovenBaking ? ovenSrc.baking : ovenSrc.closed;
-    ovenImg.alt = state.ovenBaking ? "后柜里的烤箱，正在烘烤" : "后柜里的烤箱，门关着";
-    ovenBtn.setAttribute("aria-pressed", state.ovenBaking ? "true" : "false");
-    say(state.ovenBaking ? "烤箱亮起来，窗里暖暖的。" : "烤箱又暗下去了。");
-  }
+  var TOGGLES = {
+    faucet: toggleWater,
+    stove: toggleStove,
+    oven: toggleOven,
+    board: toggleBoard,
+    bowl: toggleBowl,
+    stools: toggleStools,
+    fridge: toggleFridge,
+    coffee: toggleCoffee
+  };
 
-  function toggleStove() {
-    state.stoveOn = !state.stoveOn;
-    stoveImg.src = state.stoveOn ? stoveSrc.on : stoveSrc.off;
-    stoveImg.alt = state.stoveOn ? "后柜灶台，炉开着，灶眼上有火" : "后柜灶台，炉关着";
-    stoveBtn.setAttribute("aria-pressed", state.stoveOn ? "true" : "false");
-    say(state.stoveOn ? "灶上点起一小簇火。" : "火收了。");
-  }
-
-  function toggleBoard() {
-    state.boardUsed = !state.boardUsed;
-    boardImg.src = state.boardUsed ? boardSrc.used : boardSrc.empty;
-    boardImg.alt = state.boardUsed ? "案板上有几片西红柿和一点青菜" : "空木案板，上面放着一把刀";
-    boardBtn.setAttribute("aria-pressed", state.boardUsed ? "true" : "false");
-    say(state.boardUsed ? "案板上多了几片西红柿。" : "案板又净了。");
-  }
-
-  function toggleBowl() {
-    state.bowlMixed = !state.bowlMixed;
-    bowlImg.src = state.bowlMixed ? bowlSrc.mixed : bowlSrc.empty;
-    bowlImg.alt = state.bowlMixed ? "搅拌碗里有浅黄面糊，木勺插在碗里" : "空的搅拌碗，旁边有一把木勺";
-    bowlBtn.setAttribute("aria-pressed", state.bowlMixed ? "true" : "false");
-    say(state.bowlMixed ? "碗里搅出一团面糊。" : "碗又空了。");
-  }
-
-  function toggleStools() {
-    state.stoolsPulled = !state.stoolsPulled;
-    stoolsImg.src = state.stoolsPulled ? stoolsSrc.pulled : stoolsSrc.parked;
-    stoolsImg.alt = state.stoolsPulled ? "左边那把吧台椅拉开了一点" : "两把吧台椅，靠在岛台边";
-    stoolsBtn.setAttribute("aria-pressed", state.stoolsPulled ? "true" : "false");
-    say(state.stoolsPulled ? "左边那把椅子拉开了一点。" : "椅子又推回去了。");
-  }
-
-  function toggleCoffee() {
-    state.coffeeOn = !state.coffeeOn;
-    coffeeImg.src = state.coffeeOn ? coffeeSrc.on : coffeeSrc.off;
-    coffeeImg.alt = state.coffeeOn ? "咖啡机亮着，接水盘上有一杯咖啡" : "咖啡角的白咖啡机，关着";
-    coffeeBtn.setAttribute("aria-pressed", state.coffeeOn ? "true" : "false");
-    say(state.coffeeOn ? "咖啡机亮了，杯子里慢慢满起来。" : "咖啡机又安静了。");
-  }
-
-  function bindToggle(btn, fn) {
-    btn.addEventListener("click", function (ev) {
-      ev.preventDefault();
-      ev.stopPropagation();
-      fn();
-    });
-  }
-
-  bindToggle(faucetBtn, toggleWater);
-  bindToggle(ovenBtn, toggleOven);
-  bindToggle(stoveBtn, toggleStove);
-  bindToggle(boardBtn, toggleBoard);
-  bindToggle(bowlBtn, toggleBowl);
-  bindToggle(stoolsBtn, toggleStools);
-  bindToggle(coffeeBtn, toggleCoffee);
-
-  fridgeBtn.addEventListener("click", function (ev) {
+  function onHotspotClick(fallbackId, ev) {
     ev.preventDefault();
     ev.stopPropagation();
-    if (state.fridgeOpen) {
-      var item = pickItemFromEvent(ev, INGREDIENTS, ingredientBtns, "prop-fridge");
-      if (item) {
-        toggleHold(item);
-        return;
-      }
+    var target = pickTarget(ev, fallbackId);
+    if (!target) return;
+    if (target.kind === "item") {
+      toggleHold(target);
+      return;
     }
-    toggleFridge();
+    var fn = TOGGLES[target.id];
+    if (fn) fn();
+  }
+
+  TARGETS.forEach(function (t) {
+    buttons[t.id].addEventListener("click", function (ev) {
+      onHotspotClick(t.id, ev);
+    });
   });
 
   /* ---------- 缩放 / 全景 / 拖移 / 双指 ---------- */
@@ -682,29 +650,15 @@
   });
 
   function preload() {
-    [
-      islandSrc.off, islandSrc.on,
-      fridgeSrc.closed, fridgeSrc.open,
-      ovenSrc.closed, ovenSrc.baking,
-      stoveSrc.off, stoveSrc.on,
-      boardSrc.empty, boardSrc.used,
-      bowlSrc.empty, bowlSrc.mixed,
-      stoolsSrc.parked, stoolsSrc.pulled,
-      coffeeSrc.off, coffeeSrc.on,
-      ASSETS + "shelf.jpg"
-    ]
-      .concat(ALL_ITEMS.map(function (it) { return it.src; }))
+    [ROOM_SRC]
+      .concat(OVERLAY_ART.map(function (art) { return art.src; }))
+      .concat(ITEMS.map(function (it) { return it.src; }))
       .forEach(function (src) {
         var img = new Image();
         img.src = src;
       });
   }
 
-  buildItemButtons(INGREDIENTS, ingredientLayer, ingredientBtns, "hotspot-ingredient", onFridgeItemClick);
-  INGREDIENTS.forEach(function (item) {
-    ingredientBtns[item.id].hidden = true;
-  });
-  buildItemButtons(SHELF_ITEMS, shelfLayer, shelfBtns, "hotspot-shelf", onShelfItemClick);
   preload();
   fitToView();
 })();

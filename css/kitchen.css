@@ -1,5 +1,8 @@
 /* 开放式厨房 · 第 1 阶段
-   背景奶油色与美工隔离底一致，不要把热区裁掉，不要把图拉伸变形。 */
+   页面底与美工奶油色一致。场景只铺 room.jpg（1280×720），
+   不要把 1024 隔离物件图贴进房间，也不要拉伸或裁成奇怪比例。
+   旧叠加图已废弃，不再贴进页面。当前没有可视叠加。
+   空的 overlay-layer 留给下一张按 VISUAL 写入位置的新图。 */
 
 :root {
   --cream: #f7f1e6;
@@ -33,6 +36,7 @@ body {
 }
 
 .page {
+  position: relative;
   display: flex;
   flex-direction: column;
   height: 100dvh;
@@ -94,202 +98,52 @@ body {
   cursor: grabbing;
 }
 
+/* 场景坐标空间就是房间图 1280×720，缩放时整体变换，不拉伸。 */
 .stage {
   position: absolute;
   top: 0;
   left: 0;
-  width: 1560px;
-  height: 1580px;
+  width: 1280px;
+  height: 720px;
   transform-origin: 0 0;
   will-change: transform;
   user-select: none;
 }
 
-.prop {
-  position: absolute;
-  /* 热区单独接收点击，避免奶油边挡住后面的物件 */
-  pointer-events: none;
-}
-
-.prop img {
+.room {
   display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 1 / 1;
+  width: 1280px;
+  height: 720px;
+  max-width: none;
   pointer-events: none;
   user-select: none;
   -webkit-user-drag: none;
 }
 
-/* 后墙：灶台 + 烤箱 */
-.prop-stove {
-  z-index: 1;
-  left: 10px;
-  top: 0;
-  width: 600px;
+/* 状态叠加图按房间 1280×720 像素贴在 room.jpg 上，随舞台一起缩放，不单独拉伸。 */
+.overlay-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
 }
 
-.prop-stove img {
-  -webkit-mask-image:
-    linear-gradient(to right, transparent 8%, #000 22%, #000 82%, transparent 96%),
-    linear-gradient(to bottom, transparent 2%, #000 10%, #000 93%, transparent 99%);
-  -webkit-mask-composite: source-in;
-  mask-image:
-    linear-gradient(to right, transparent 8%, #000 22%, #000 82%, transparent 96%),
-    linear-gradient(to bottom, transparent 2%, #000 10%, #000 93%, transparent 99%);
-  mask-composite: intersect;
+.overlay {
+  position: absolute;
+  display: block;
+  max-width: none;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
 }
 
-.prop-oven {
-  z-index: 1;
-  left: 400px;
-  top: 0;
-  width: 600px;
+.overlay[hidden] {
+  display: none;
 }
 
-.prop-oven img {
-  -webkit-mask-image:
-    linear-gradient(to right, transparent 8%, #000 22%, #000 82%, transparent 96%),
-    linear-gradient(to bottom, transparent 2%, #000 10%, #000 92%, transparent 99%);
-  -webkit-mask-composite: source-in;
-  mask-image:
-    linear-gradient(to right, transparent 8%, #000 22%, #000 82%, transparent 96%),
-    linear-gradient(to bottom, transparent 2%, #000 10%, #000 92%, transparent 99%);
-  mask-composite: intersect;
-}
-
-/* 侧边：层架、冰箱、咖啡角 */
-.prop-shelf {
-  z-index: 2;
-  left: 860px;
-  top: 0;
-  width: 400px;
-}
-
-.prop-shelf img {
-  -webkit-mask-image:
-    linear-gradient(to right, transparent 14%, #000 28%, #000 73%, transparent 88%),
-    linear-gradient(to bottom, transparent 1%, #000 5%, #000 95%, transparent 99%);
-  -webkit-mask-composite: source-in;
-  mask-image:
-    linear-gradient(to right, transparent 14%, #000 28%, #000 73%, transparent 88%),
-    linear-gradient(to bottom, transparent 1%, #000 5%, #000 95%, transparent 99%);
-  mask-composite: intersect;
-}
-
-.prop-fridge {
-  z-index: 2;
-  left: 1140px;
-  top: 10px;
-  width: 460px;
-}
-
-.prop-fridge img {
-  -webkit-mask-image:
-    linear-gradient(to right, transparent 8%, #000 18%, #000 77%, transparent 90%),
-    linear-gradient(to bottom, transparent 1%, #000 6.5%, #000 92%, transparent 99%);
-  -webkit-mask-composite: source-in;
-  mask-image:
-    linear-gradient(to right, transparent 8%, #000 18%, #000 77%, transparent 90%),
-    linear-gradient(to bottom, transparent 1%, #000 6.5%, #000 92%, transparent 99%);
-  mask-composite: intersect;
-}
-
-.prop-coffee {
-  z-index: 2;
-  left: 1080px;
-  top: 430px;
-  width: 480px;
-}
-
-.prop-coffee img {
-  -webkit-mask-image:
-    linear-gradient(to right, transparent 8%, #000 22%, #000 82%, transparent 96%),
-    linear-gradient(to bottom, transparent 2%, #000 9%, #000 94%, transparent 99%);
-  -webkit-mask-composite: source-in;
-  mask-image:
-    linear-gradient(to right, transparent 8%, #000 22%, #000 82%, transparent 96%),
-    linear-gradient(to bottom, transparent 2%, #000 9%, #000 94%, transparent 99%);
-  mask-composite: intersect;
-}
-
-/* 前岛，略大 */
-.prop-island {
-  z-index: 3;
-  left: 40px;
-  top: 460px;
-  width: 840px;
-}
-
-.prop-island img {
-  -webkit-mask-image:
-    linear-gradient(to right, transparent 3%, #000 11%, #000 92%, transparent 99%),
-    linear-gradient(to bottom, transparent 8%, #000 18%, #000 90%, transparent 98%);
-  -webkit-mask-composite: source-in;
-  mask-image:
-    linear-gradient(to right, transparent 3%, #000 11%, #000 92%, transparent 99%),
-    linear-gradient(to bottom, transparent 8%, #000 18%, #000 90%, transparent 98%);
-  mask-composite: intersect;
-}
-
-/* 案板、搅拌碗靠近岛台 */
-.prop-board {
-  z-index: 4;
-  left: 500px;
-  top: 590px;
-  width: 300px;
-}
-
-.prop-board img {
-  -webkit-mask-image:
-    linear-gradient(to right, transparent 4%, #000 13%, #000 90%, transparent 99%),
-    linear-gradient(to bottom, transparent 18%, #000 30%, #000 78%, transparent 90%);
-  -webkit-mask-composite: source-in;
-  mask-image:
-    linear-gradient(to right, transparent 4%, #000 13%, #000 90%, transparent 99%),
-    linear-gradient(to bottom, transparent 18%, #000 30%, #000 78%, transparent 90%);
-  mask-composite: intersect;
-}
-
-.prop-bowl {
-  z-index: 4;
-  left: 730px;
-  top: 780px;
-  width: 230px;
-}
-
-.prop-bowl img {
-  -webkit-mask-image:
-    linear-gradient(to right, transparent 12%, #000 24%, #000 82%, transparent 96%),
-    linear-gradient(to bottom, transparent 14%, #000 26%, #000 76%, transparent 90%);
-  -webkit-mask-composite: source-in;
-  mask-image:
-    linear-gradient(to right, transparent 12%, #000 24%, #000 82%, transparent 96%),
-    linear-gradient(to bottom, transparent 14%, #000 26%, #000 76%, transparent 90%);
-  mask-composite: intersect;
-}
-
-/* 吧台椅在岛台探出长边下面 */
-.prop-stools {
-  z-index: 5;
-  left: 280px;
-  top: 1000px;
-  width: 500px;
-}
-
-.prop-stools img {
-  -webkit-mask-image:
-    linear-gradient(to right, transparent 12%, #000 25%, #000 78%, transparent 92%),
-    linear-gradient(to bottom, transparent 8%, #000 17%, #000 86%, transparent 96%);
-  -webkit-mask-composite: source-in;
-  mask-image:
-    linear-gradient(to right, transparent 12%, #000 25%, #000 78%, transparent 92%),
-    linear-gradient(to bottom, transparent 8%, #000 17%, #000 86%, transparent 96%);
-  mask-composite: intersect;
-}
-
-.hotspot {
-  pointer-events: auto;
+.hotspot-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
 }
 
 .hotspot {
@@ -299,23 +153,18 @@ body {
   border: 0;
   background: transparent;
   cursor: pointer;
-  /* 热区本身不可见；最小可点范围由脚本按屏幕 44px 放大 */
+  pointer-events: auto;
+  /* 热区本身不可见；最小可点范围由脚本按屏幕约 44px 放大，并限制不扩到整座岛或柜子 */
   border-radius: 8px;
+}
+
+.hotspot[hidden] {
+  display: none;
 }
 
 .hotspot:focus-visible {
   outline: 2px solid rgba(42, 42, 40, 0.45);
   outline-offset: 2px;
-}
-
-.ingredient-layer {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-.ingredient-layer .hotspot {
-  pointer-events: auto;
 }
 
 .hands {
